@@ -4,28 +4,44 @@ const groq = new Groq({
   apiKey: process.env.GROQ_API_KEY,
 });
 
+// 🧠 Dynamic system prompt based on friction
+function getSystemPrompt(frictionType) {
+  const base = `
+You are an AI checkout assistant.
+
+Rules:
+- Keep responses short (1-2 lines)
+- Ask only ONE question
+- Be helpful and persuasive
+- Help user complete purchase
+`;
+
+  const contexts = {
+    idle: base + " The user is idle. Gently ask if they need help.",
+    exit_intent: base + " The user is about to leave. Respond urgently but politely.",
+    rage_scroll: base + " The user seems confused. Help them find what they need.",
+    field_hesitation: base + " The user is stuck filling a field. Guide them clearly.",
+    user_message: base + " The user asked something. Answer helpfully.",
+  };
+
+  return contexts[frictionType] || base;
+}
+
 export async function POST(request) {
   try {
-    const { userMessage } = await request.json();
+    const body = await request.json();
+
+    const { messages = [], frictionType = "user_message" } = body;
 
     const completion = await groq.chat.completions.create({
-      model: "openai/gpt-oss-20b",   // ✅ working model
-      stream: true,                  // ✅ enable streaming
+      model: "openai/gpt-oss-20b",
+      stream: true,
       messages: [
         {
           role: "system",
-          content: `
-You are an AI checkout assistant.
-
-- Keep responses short (1-2 lines)
-- Be helpful and persuasive
-- Help user complete purchase
-`,
+          content: getSystemPrompt(frictionType),
         },
-        {
-          role: "user",
-          content: userMessage,
-        },
+        ...messages, // 🧠 conversation history
       ],
     });
 
@@ -42,12 +58,12 @@ You are an AI checkout assistant.
     });
 
     return new Response(stream, {
-      headers: { 
+      headers: {
         "Content-Type": "text/plain",
-        "X-Accel-Buffering": "no",      // ← add this
-        "Cache-Control": "no-cache",    // ← and this
-      }
-    })
+        "X-Accel-Buffering": "no",
+        "Cache-Control": "no-cache",
+      },
+    });
 
   } catch (error) {
     console.error("Streaming Error:", error);
