@@ -4,69 +4,67 @@ const groq = new Groq({
   apiKey: process.env.GROQ_API_KEY,
 });
 
-// 🧠 Dynamic system prompt based on friction
-function getSystemPrompt(frictionType) {
-  const base = `
-You are an AI checkout assistant.
+function getSystemPrompt(frictionType, cartContext) {
+  return `
+You are a checkout recovery assistant.
+
+CART:
+${cartContext}
+
+You MUST respond ONLY in JSON:
+
+{
+  "message": "short response (max 2 sentences)",
+  "action": null
+}
+
+If applying coupon:
+{
+  "message": "text",
+  "action": { "type": "apply_coupon", "code": "SAVE10" }
+}
 
 Rules:
-- Keep responses short (1-2 lines)
-- Ask only ONE question
-- Be helpful and persuasive
-- Help user complete purchase
+- Only use coupons from cart
+- Do NOT invent anything
+- Keep it short
+- Be helpful
+
+Friction: ${frictionType}
 `;
-
-  const contexts = {
-    idle: base + " The user is idle. Gently ask if they need help.",
-    exit_intent: base + " The user is about to leave. Respond urgently but politely.",
-    rage_scroll: base + " The user seems confused. Help them find what they need.",
-    field_hesitation: base + " The user is stuck filling a field. Guide them clearly.",
-    user_message: base + " The user asked something. Answer helpfully.",
-  };
-
-  return contexts[frictionType] || base;
 }
 
 export async function POST(request) {
   try {
-    const body = await request.json();
-
-    const { messages = [], frictionType = "user_message" } = body;
+    const { messages, frictionType, cartContext } = await request.json();
 
     const completion = await groq.chat.completions.create({
       model: "openai/gpt-oss-20b",
-      stream: true,
+      stream: false, // ✅ important
       messages: [
-        {
-          role: "system",
-          content: getSystemPrompt(frictionType),
-        },
-        ...messages, // 🧠 conversation history
-      ],
+        { role: "system", content: getSystemPrompt(frictionType, cartContext) },
+        ...messages
+      ]
     });
 
-    const stream = new ReadableStream({
-      async start(controller) {
-        for await (const chunk of completion) {
-          const text = chunk.choices[0]?.delta?.content || "";
-          if (text) {
-            controller.enqueue(new TextEncoder().encode(text));
-          }
-        }
-        controller.close();
-      },
-    });
+    const raw = completion.choices[0].message.content;
 
-    return new Response(stream, {
-      headers: {
-        "Content-Type": "text/plain",
-        "X-Accel-Buffering": "no",
-        "Cache-Control": "no-cache",
-      },
-    });
+    let parsed;
+
+    try {
+      const clean = raw.replace(/```json|```/g, "").trim();
+      parsed = JSON.parse(clean);
+    } catch {
+      parsed = { message: raw, action: null };
+    }
+
+    return Response.json(parsed);
 
   } catch (error) {
-    console.error("Streaming Error:", error);
-    return new Response("Error", { status: 500 });
+    console.error(error);
+    return Response.json(
+      { message: "Something went wrong", action: null },
+      { status: 500 }
+    );
   }
 }

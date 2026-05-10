@@ -16,9 +16,9 @@ export function useFrictionDetector({ onFrictionDetected }) {
       idleTimer.current = setTimeout(() => {
         onFrictionDetected({
           type: "idle",
-          message: "User idle for 8 seconds",
+          message: "User idle for 3 seconds",
         });
-      }, 8000);
+      }, 3000);
     }
 
     // 2. EXIT INTENT
