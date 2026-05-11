@@ -9,7 +9,7 @@ export default function CheckoutAssistant({ frictionType, cartContext, onClose, 
   const hasTriggeredRef = useRef(false);
   const messagesEndRef = useRef(null);
 
-  // Drag state — start bottom-right
+  // Drag state —start bottom-right
   const posRef = useRef({ x: window.innerWidth - 364, y: window.innerHeight - 420 });
   const [pos, setPos] = useState({ x: window.innerWidth - 364, y: window.innerHeight - 420 });
   const draggingRef = useRef(false);
