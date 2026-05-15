@@ -1,36 +1,143 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://github.com/vercel/next.js/tree/canary/packages/create-next-app).
+# Sole — AI-Assisted Checkout Recovery
 
-## Getting Started
+> Intervene before the buyer leaves. Not after.
 
-First, run the development server:
+Cart abandonment is a 70% problem. Most recovery today is a follow-up email sent hours later. Sole detects hesitation in real time — idle time, exit intent, rage scroll — and opens a targeted AI conversation before the buyer leaves the page.
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+---
+
+## Demo Video
+
+🎥 **https://drive.google.com/file/d/1kwasHrnIoqiDT64_gRLppgk-DdaL_5C-/view?usp=sharing**
+
+---
+
+## What It Does
+
+- Detects four friction signals using plain JavaScript (no library): idle time, exit intent, rage scroll, field hesitation
+- Opens an AI chat assistant automatically when a signal fires
+- The AI knows your exact cart — product, price, shipping threshold, valid coupon codes
+- When the AI offers a coupon, it auto-applies in the UI and the total updates live
+- The assistant is draggable so it never blocks the checkout form
+
+---
+
+## Tech Stack
+
+| Layer | Technology |
+|-------|------------|
+| Frontend + Backend | Next.js 14 (App Router) |
+| LLM | Llama 3 via Groq API |
+| Language | JavaScript |
+| Deployment | Vercel |
+
+---
+
+## Project Structure
+
+```
+sole/
+├── app/
+│   ├── checkout/
+│   │   └── page.js              ← Checkout UI + state management
+│   └── api/
+│       └── recover/
+│           └── route.js         ← LLM API route
+├── components/
+│   └── CheckoutAssistant.js     ← Draggable chat widget
+├── hooks/
+│   └── useFrictionDetector.js   ← Behavioral tracking
+├── lib/
+│   └── cartData.js              ← Cart state (static for demo)
+└── docs/
+    ├── PRODUCT.docx             ← Product document
+    ├── TECHNICAL.docx           ← Technical document
+    └── DECISIONS.docx           ← Decision log
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+---
 
-You can start editing the page by modifying `app/page.js`. The page auto-updates as you edit the file.
+## Local Setup
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+**1. Clone**
+```bash
+git clone https://github.com/yourusername/sole
+cd sole
+```
 
-## Learn More
+**2. Install**
+```bash
+npm install
+npm install groq-sdk
+```
 
-To learn more about Next.js, take a look at the following resources:
+**3. Environment**
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+Create `.env.local` in the project root:
+```
+GROQ_API_KEY=your_key_here
+```
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+Get a free API key at [console.groq.com](https://console.groq.com) — no credit card required.
 
-## Deploy on Vercel
+**4. Run**
+```bash
+npm run dev
+```
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+Open [http://localhost:3000/checkout](http://localhost:3000/checkout)
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+---
+
+## Demo Flow
+
+| What to do | What you'll see |
+|------------|----------------|
+| Stay idle for 3 seconds | Chat widget slides in with a context-aware greeting |
+| Move mouse to top of browser | Exit intent triggers — AI offers a discount urgently |
+| Scroll up and down 3 times | AI asks what you are looking for |
+| Ask "any discount codes?" | AI replies with real codes from the cart |
+| AI offers SAVE10 | Coupon applies automatically, total drops live |
+| Drag the chat header | Widget moves anywhere on screen |
+
+---
+
+## Test Coupon Codes
+
+| Code | Discount |
+|------|----------|
+| `SAVE10` | 10% off |
+| `FIRST20` | 20% off |
+
+---
+
+## Deploy to Vercel
+
+```bash
+npm install -g vercel
+vercel
+```
+
+Add `GROQ_API_KEY` in Vercel dashboard → Settings → Environment Variables.
+
+---
+
+## Documentation
+
+All docs are in the `/docs` folder:
+
+- `PRODUCT.docx` — What we built, for whom, why, and what we chose not to build
+- `TECHNICAL.docx` — Architecture, AI vs deterministic code boundary, failure handling
+- `DECISIONS.docx` — 8 key decisions with considered/chose/because for each
+
+---
+
+## Contribution Note
+
+Solo project built over 7 days.
+
+**Time split:**
+- 40% product thinking — friction signal design, system prompt engineering, scope decisions, demo flow
+- 60% engineering — Next.js setup, Groq integration, JSON action system, draggable UI, failure handling
+
+ 
